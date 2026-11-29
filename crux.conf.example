@@ -1,0 +1,185 @@
+# vim: set ft=sh ts=4 sw=4 sts=-1 noet:
+# This file will be interpreted by /bin/bash.
+#
+# Copy it to crux.conf and edit it, or just run ./configure which writes this file for you.
+
+################################################
+# Disk configuration
+#
+# CRUX Forge supports EFI (UEFI) installs on a single disk with ext4 or btrfs, optionally on LUKS.
+# RAID and ZFS are not supported.
+# Be sure to only define one layout!
+
+function disk_configuration() {
+	create_classic_single_disk_layout swap=auto type=efi luks=false root_fs=btrfs subvolumes=true /dev/sdX
+
+	# 1. create_classic_single_disk_layout
+	#
+	# The usual scheme on one disk: a 1 GiB EFI system partition (mounted at /boot, the kernel and
+	# initramfs live there), an optional swap partition and a root partition.
+	#
+	# Parameters:
+	#   swap=<size>              Swap partition size (e.g. 8GiB), false for none, or "auto" to size it
+	#                            from the RAM of the installing machine (<=2GiB RAM: 2x, <=8GiB: 1x, more: 8GiB).
+	#   type=efi                 The boot type. Only efi is supported.
+	#   luks=[true|false]        Encrypt the root partition with LUKS (you are asked for a passphrase;
+	#                            the initramfs is built with dracut's crypt module).
+	#   root_fs=[ext4|btrfs]     Root filesystem.
+	#   subvolumes=[true|false]  (btrfs only) Create the subvolumes home, snapshots, log and cache and
+	#                            mount them at /home, /.snapshots, /var/log and /var/cache.
+	#
+	# 2. create_manual_layout
+	#
+	# A single disk with a freely defined partition list, see the "Custom partitioning" menu in ./configure:
+	#create_manual_layout type=efi parts="8GiB:swap:swap;50GiB:/:ext4;remaining:/home:ext4" /dev/sdX
+	#
+	# 3. create_existing_partitions_layout
+	#
+	# Use partitions you created yourself (see scripts/config.sh for the parameters).
+}
+
+
+################################################
+# System configuration
+
+HOSTNAME="crux"
+
+# The timezone as a name below /usr/share/zoneinfo, e.g. "Europe/Berlin".
+TIMEZONE="Europe/London"
+
+# The console keymap, e.g. "us", "de-latin1".
+KEYMAP="us"
+
+# The keymap used in the initramfs (usually the same).
+KEYMAP_INITRAMFS="$KEYMAP"
+
+# Locales to generate with localedef, one "name charset" pair per line, e.g.
+#   LOCALES="en_US.UTF-8 UTF-8"
+# The first part before the dot is the input locale, the rest is the name.
+LOCALES="en_US.UTF-8 UTF-8"
+
+# The default locale, as it appears in the list above (or C.utf8).
+LOCALE="en_US.UTF-8"
+
+
+################################################
+# Accounts (passwords are stored as salted SHA-512 hashes, never in clear text)
+
+# How the root account is handled: set (use ROOT_PASSWORD_HASH), ask (you are asked during the
+# install) or locked (no root login, administration via sudo).
+ROOT_PASSWORD_MODE="ask"
+ROOT_PASSWORD_HASH=""
+
+# A regular user. Leave USER_NAME empty to skip. Generate a hash with: openssl passwd -6
+USER_NAME=""
+USER_PASSWORD_HASH=""
+USER_SUDO=true
+
+
+################################################
+# Network
+
+# wired (dhcpcd through the forge-net rc script), iwd (Wi-Fi via iwctl + ethernet) or networkmanager.
+# If the Wi-Fi or NetworkManager package cannot be installed, the install continues with wired DHCP.
+NETWORK_BACKEND="iwd"
+
+# Copy the Wi-Fi networks you joined with iwctl in the live system (iwd only).
+COPY_LIVE_WIFI=true
+
+# Wired setup.
+NET_INTERFACE_NAME="en*"
+NET_DHCP=true
+NET_ADDRESSES=("192.168.1.100/24")
+NET_GATEWAY="192.168.1.1"
+NET_DNS="1.1.1.1 9.9.9.9"
+
+
+################################################
+# Boot loader
+
+# grub (grub2-efi, default) or efistub (the kernel is booted straight from the firmware through efibootmgr).
+BOOTLOADER="grub"
+
+
+################################################
+# Desktop and login
+
+# none, plasma (KDE Plasma 6) or xfce.
+DESKTOP="none"
+
+# none, sway, hyprland or river. Can be combined with a desktop.
+WINDOW_MANAGER="none"
+
+# none or sddm.
+DISPLAY_MANAGER="none"
+
+# none or pipewire (with wireplumber).
+AUDIO_SERVER="pipewire"
+
+
+################################################
+# Software
+
+# none, firefox, librewolf, zen, floorp, waterfox, chromium, chrome or brave.
+BROWSER="none"
+
+# binary or source. librewolf and chromium are always compiled (this takes hours);
+# zen, floorp, waterfox, chrome and brave are binary only.
+BROWSER_BUILD="binary"
+
+# auto (detect with lspci), amd, intel, nvidia, nouveau or none.
+VIDEO_CARDS="auto"
+
+# Xbox controller / headset driver (xone, built as an out-of-tree module). Best effort.
+XONE_DRIVER=false
+
+# Desktops, window managers, PipeWire, NetworkManager and most browsers come from third-party
+# port collections (contrib, kde-plasma-6, xfce4, elogind, poq, pitillo, alan). These are not
+# supported by the CRUX team. Must stay true if you use any of those.
+THIRD_PARTY_PORTS=true
+
+
+################################################
+# CRUX configuration
+
+# The release whose ISO the core packages are taken from.
+CRUX_RELEASE="3.8"
+
+# Where to download that ISO (or set CRUX_ISO_FILE to a local copy). The URL is NOT verified for you:
+# check it against https://crux.nu/Main/Download if the download fails.
+CRUX_ISO_URL="https://mirror.freedif.org/crux/crux-${CRUX_RELEASE}/iso/crux-${CRUX_RELEASE}.iso"
+CRUX_ISO_FILE=""
+
+# Kernel: stable, longterm or mainline from kernel.org, or pin KERNEL_VERSION (e.g. 6.12.23).
+# CRUX has no distribution kernel, so it is built by hand during the install.
+KERNEL_CHANNEL="stable"
+KERNEL_VERSION=""
+
+# live  keep only the modules the live system uses (localmodconfig): fast, matches this machine
+# full  keep the live system's full module set: hardware-complete but a longer build
+KERNEL_CONFIG="live"
+
+# Extra tuning: compile for this CPU, preemption model, tick rate.
+KERNEL_TUNING=true
+KERNEL_CPU_OPT="native"       # native, x86-64-v3 or generic
+KERNEL_PREEMPT="dynamic"      # none, voluntary, full, dynamic or lazy (6.13+)
+KERNEL_HZ=1000                # 100, 250, 300, 500, 750 or 1000
+KERNEL_SCHED_EXT=false        # sched_ext (needs pahole)
+
+# Skip a failing non-critical command and list it at the end instead of aborting.
+# Disk, filesystem and encryption commands always abort.
+AUTO_SKIP_FAILED_COMMANDS=true
+
+
+################################################
+# Additional (optional) configuration
+
+# Packages installed with prt-get at the end, e.g. ADDITIONAL_PACKAGES=("htop" "git").
+ADDITIONAL_PACKAGES=()
+
+
+################################################
+# Prove that you have read the config
+
+# Set this to true after you have edited the file.
+I_HAVE_READ_AND_EDITED_THE_CONFIG_PROPERLY=false

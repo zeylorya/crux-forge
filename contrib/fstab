@@ -1,0 +1,2 @@
+# <fs>                                      <mountpoint>             <type>  <opts>   <dump/pass>
+devpts                                      /dev/pts                 devpts  noexec,nosuid,gid=tty,mode=0620  0 0

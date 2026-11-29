@@ -1,0 +1,4 @@
+# Your personal config (contains password hashes and your disk layout)
+crux.conf
+*.conf
+!crux.conf.example
